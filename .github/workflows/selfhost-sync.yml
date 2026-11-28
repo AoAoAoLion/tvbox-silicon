@@ -1,35 +1,31 @@
 name: Self-hosted sync
-# Checks the server-backed sync store: a fast typecheck of ServerSyncStore against the real CloudSync,
-# then a full build of TVCore. Manual runs only, plus pushes to this branch.
+# Two checks on the server-backed sync store:
+#   harness  — compiles CloudSync + ServerSyncStore over a stub Diagnostics and runs the store's tests
+#              against a fake yingxia-sync (about a minute, no FFmpeg).
+#   tvcore   — the real package build, which typechecks every core file alongside the store.
 on:
   workflow_dispatch:
   push:
     branches: [selfhost-sync]
 
 jobs:
-  typecheck:
-    name: Typecheck ServerSyncStore against CloudSync
+  harness:
+    name: Test ServerSyncStore against a fake server
     runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: swiftc -typecheck
+      - name: Assemble the harness
         run: |
           set -euo pipefail
-          mkdir -p build/typecheck
-          cp Sources/TVCore/ServerSyncStore.swift Sources/TVCore/CloudSync.swift build/typecheck/
-          cat > build/typecheck/DiagnosticsStub.swift <<'SWIFT'
-          import Foundation
-          enum LogLevel { case info, warning }
-          final class Diagnostics: @unchecked Sendable {
-              static let shared = Diagnostics()
-              func record(_ level: LogLevel = .info, _ category: String, _ message: String) {}
-              func failure(_ category: String, _ context: String, _ error: Error) {}
-          }
-          SWIFT
-          swiftc -typecheck -swift-version 6 -target arm64-apple-macosx15.0 build/typecheck/*.swift && echo "typecheck ok"
+          mkdir -p ci/store-harness/Sources/TVCore ci/store-harness/Tests/TVCoreTests
+          cp Sources/TVCore/CloudSync.swift Sources/TVCore/ServerSyncStore.swift ci/store-harness/Sources/TVCore/
+          cp ci/store-harness/stub/DiagnosticsStub.swift ci/store-harness/Sources/TVCore/
+          cp Tests/TVCoreTests/ServerSyncStoreTests.swift ci/store-harness/Tests/TVCoreTests/
+      - name: swift test
+        run: swift test --package-path ci/store-harness 2>&1 | tail -50
 
-  build-tvcore:
+  tvcore:
     name: Build TVCore
     runs-on: macos-15
     timeout-minutes: 90
@@ -55,5 +51,3 @@ jobs:
           ./Scripts/build-apple-libass.sh
       - name: Build TVCore (typechecks every core file, ServerSyncStore included)
         run: swift build --target TVCore 2>&1 | tail -80
-      - name: Test the server store against a fake yingxia-sync
-        run: swift test --filter ServerSyncStoreTests 2>&1 | tail -40
