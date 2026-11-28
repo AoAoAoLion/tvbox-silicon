@@ -21,7 +21,7 @@ jobs:
           cat > build/typecheck/DiagnosticsStub.swift <<'SWIFT'
           import Foundation
           enum LogLevel { case info, warning }
-          final class Diagnostics {
+          final class Diagnostics: @unchecked Sendable {
               static let shared = Diagnostics()
               func record(_ level: LogLevel = .info, _ category: String, _ message: String) {}
               func failure(_ category: String, _ context: String, _ error: Error) {}
