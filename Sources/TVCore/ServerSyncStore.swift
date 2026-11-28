@@ -69,15 +69,15 @@ import Foundation
         self.config = config
         if let session {
             self.session = session
-            return
+        } else {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.timeoutIntervalForRequest = 20
+            configuration.timeoutIntervalForResource = 60
+            configuration.httpMaximumConnectionsPerHost = 2
+            configuration.waitsForConnectivity = false
+            configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+            self.session = URLSession(configuration: configuration)
         }
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 60
-        configuration.httpMaximumConnectionsPerHost = 2
-        configuration.waitsForConnectivity = false
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        session = URLSession(configuration: configuration)
     }
 
     // MARK: - CloudValueStore
@@ -201,7 +201,7 @@ import Foundation
     /// merges again and pushes what the server was missing.
     private func fetch(key: String) async -> Bool {
         let firstRead = !loaded.contains(key)
-        guard var request = request("GET", "/v1/kv/" + key) else { return false }
+        guard let request = request("GET", "/v1/kv/" + key) else { return false }
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { return false }
@@ -227,7 +227,6 @@ import Foundation
                 return false
             }
         } catch {
-            _ = request
             Diagnostics.shared.failure("sync", "reading \(key)", error)
             return false
         }
