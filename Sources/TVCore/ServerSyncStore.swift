@@ -65,8 +65,12 @@ import Foundation
     /// A write made against a copy another device has replaced since it was read.
     struct Refused: Error {}
 
-    public init(_ config: Config) {
+    public init(_ config: Config, session: URLSession? = nil) {
         self.config = config
+        if let session {
+            self.session = session
+            return
+        }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 60

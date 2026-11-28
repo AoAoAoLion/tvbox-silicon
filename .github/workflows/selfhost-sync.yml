@@ -42,9 +42,18 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
+      - name: Cached frameworks
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/tvbox-ffmpeg
+            ~/Library/Caches/tvbox-libass
+          key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
       - name: FFmpeg and libass frameworks
         run: |
           ./Scripts/build-apple-ffmpeg.sh
           ./Scripts/build-apple-libass.sh
       - name: Build TVCore (typechecks every core file, ServerSyncStore included)
         run: swift build --target TVCore 2>&1 | tail -80
+      - name: Test the server store against a fake yingxia-sync
+        run: swift test --filter ServerSyncStoreTests 2>&1 | tail -40
