@@ -287,7 +287,8 @@ import TVCore
         WebSniff.install(WKWebSniffer())
         #endif
         sourceOrder = SourceOrder(defaults: library.playback)
-        cloudSync = defaults === UserDefaults.standard && !Self.isolated(defaults) ? CloudSync() : nil
+        // ServerSyncStore.preferred() is iCloud unless this build names a server (SYNC_SERVER/SYNC_TOKEN).
+        cloudSync = defaults === UserDefaults.standard && !Self.isolated(defaults) ? CloudSync(cloud: ServerSyncStore.preferred()) : nil
         favorites = Favorites(defaults: library.defaults)
         playlists = MusicPlaylists(defaults: library.defaults)
         followedShows = FollowedShows(defaults: library.defaults)

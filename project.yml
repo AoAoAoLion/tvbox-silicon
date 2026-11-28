@@ -33,6 +33,11 @@ settings:
     # Debug builds only: another accounts server baked in, e.g. Services/accounts/test/serve.mjs on the Mac's LAN address
     # for a phone (ACCOUNTS_SERVER=http://192.168.1.2:8790). Release builds ignore it.
     ACCOUNTS_SERVER: ''
+    # The viewer's own sync server (Sources/TVCore/ServerSyncStore.swift): yingxia-sync over HTTPS.
+    # Both set: favorites, Continue Watching, subscriptions and the source order sync there instead of
+    # iCloud, and the build needs no iCloud entitlement. Either empty: the app uses iCloud as before.
+    SYNC_SERVER: ''
+    SYNC_TOKEN: ''
 packages:
   # Symlinks to the root Package.swift, Sources, Vendor and Tests. Xcode walks every file under a
   # local package before building, so pointing it at the repo root made it scan build/ (minutes).
@@ -72,6 +77,9 @@ targetTemplates:
         # Whether this build signs in with Apple (App/AccountStore.swift): the APPLE_SIGN_IN setting.
         YingxiaAppleSignIn: $(APPLE_SIGN_IN)
         YingxiaAccountsServer: $(ACCOUNTS_SERVER)
+        # Where the library syncs (Sources/TVCore/ServerSyncStore.swift): empty means iCloud.
+        YingxiaSyncServer: $(SYNC_SERVER)
+        YingxiaSyncToken: $(SYNC_TOKEN)
 targets:
   TVBox-macOS:
     templates: [SharedApp]

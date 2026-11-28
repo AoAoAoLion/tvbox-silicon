@@ -1,0 +1,50 @@
+name: Self-hosted sync
+# Checks the server-backed sync store: a fast typecheck of ServerSyncStore against the real CloudSync,
+# then a full build of TVCore. Manual runs only, plus pushes to this branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [selfhost-sync]
+
+jobs:
+  typecheck:
+    name: Typecheck ServerSyncStore against CloudSync
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: swiftc -typecheck
+        run: |
+          set -euo pipefail
+          mkdir -p build/typecheck
+          cp Sources/TVCore/ServerSyncStore.swift Sources/TVCore/CloudSync.swift build/typecheck/
+          cat > build/typecheck/DiagnosticsStub.swift <<'SWIFT'
+          import Foundation
+          enum LogLevel { case info, warning }
+          final class Diagnostics {
+              static let shared = Diagnostics()
+              func record(_ level: LogLevel = .info, _ category: String, _ message: String) {}
+              func failure(_ category: String, _ context: String, _ error: Error) {}
+          }
+          SWIFT
+          swiftc -typecheck -swift-version 6 -target arm64-apple-macosx15.0 build/typecheck/*.swift && echo "typecheck ok"
+
+  build-tvcore:
+    name: Build TVCore
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: FFmpeg and libass frameworks
+        run: |
+          ./Scripts/build-apple-ffmpeg.sh
+          ./Scripts/build-apple-libass.sh
+      - name: Build TVCore (typechecks every core file, ServerSyncStore included)
+        run: swift build --target TVCore 2>&1 | tail -80
