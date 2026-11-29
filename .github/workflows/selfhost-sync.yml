@@ -72,6 +72,14 @@ jobs:
             ~/Library/Caches/tvbox-ffmpeg
             ~/Library/Caches/tvbox-libass
           key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
+      - name: Cached on-device Java runtime
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            build/apple-runtime
+            build/AppleRuntime
+          key: apple-jvm-${{ hashFiles('Scripts/build-apple-jvm.sh', 'Scripts/package-apple-runtime.sh') }}
       - name: Toolchain
         run: |
           # Prefer the newest Xcode on the image (27.x on macos-26); fall back to whatever is default.
