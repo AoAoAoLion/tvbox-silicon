@@ -450,10 +450,19 @@ final class LoadedLivePlugin: @unchecked Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = (options["method"]?.string ?? "GET").uppercased()
         let inner = outer["request"]?.object ?? [:]
-        let seconds = inner["timeoutMs"]?.double.map { $0 / 1000 } ?? inner["timeout"]?.double ?? outer["timeoutMs"]?.double.map { $0 / 1000 } ?? outer["timeout"]?.double ?? 20
-        request.timeoutInterval = min(120, max(0.1, seconds))
+        // Split: a four-way `??` chain of optional maps exceeded the type checker's budget on Swift 6.2.
+        var seconds: Double?
+        if let milliseconds = inner["timeoutMs"]?.double { seconds = milliseconds / 1000 }
+        if seconds == nil, let given = inner["timeout"]?.double { seconds = given }
+        if seconds == nil, let milliseconds = outer["timeoutMs"]?.double { seconds = milliseconds / 1000 }
+        if seconds == nil, let given = outer["timeout"]?.double { seconds = given }
+        request.timeoutInterval = min(120, max(0.1, seconds ?? 20))
         var headers: [String: String] = [:]
-        for (key, value) in options["headers"]?.object ?? [:] { if let text = value.string ?? value.double.map({ String(format: "%g", $0) }) { headers[key] = text } }
+        for (key, value) in options["headers"]?.object ?? [:] {
+            var text: String?
+            if let string = value.string { text = string } else if let number = value.double { text = String(format: "%g", number) }
+            if let text { headers[key] = text }
+        }
         let signedIn = Self.usesAccount(options)
         // A QR sign-in in progress: its own cookie jar, sent to and filled from the sites it talks to.
         var transaction: String?
