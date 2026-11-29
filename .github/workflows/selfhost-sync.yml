@@ -31,17 +31,26 @@ jobs:
         run: |
           ./Scripts/build-apple-ffmpeg.sh
           ./Scripts/build-apple-libass.sh
-      # The oldest Xcode the upstream project supports matters for owners on Sonoma (max 16.2).
-      - name: Build TVCore with the oldest installed Xcode 16
+      # The oldest Xcode the upstream project supports matters for owners on Sonoma (max 16.2):
+      # try each Sonoma-capable Xcode newest-first and report the first one that builds TVCore.
+      - name: Try each Sonoma-capable Xcode
         run: |
-          set -euo pipefail
-          OLD=$(ls -d /Applications/Xcode_16.0*.app /Applications/Xcode_16.1*.app /Applications/Xcode_16.2*.app 2>/dev/null | sort -V | head -1)
-          if [ -z "$OLD" ]; then echo "no Xcode 16.0-16.2 on this image"; ls /Applications; exit 0; fi
-          echo "using $OLD"
-          sudo xcode-select -s "$OLD"
-          xcodebuild -version
-          swift --version
-          swift build --target TVCore 2>&1 | tail -40
+          set -uo pipefail
+          for APP in /Applications/Xcode_16.2.app /Applications/Xcode_16.1.app /Applications/Xcode_16.0.app; do
+            [ -d "$APP" ] || continue
+            echo "=== $APP"
+            sudo xcode-select -s "$APP" || continue
+            xcodebuild -version | head -1
+            swift --version | head -1
+            if swift build --target TVCore > /tmp/tvcore.log 2>&1; then
+              echo "PASS with $APP"
+              exit 0
+            fi
+            echo "FAILED with $APP ($(grep -c 'error:' /tmp/tvcore.log) errors)"
+            grep 'error:' /tmp/tvcore.log | head -8
+          done
+          echo "none of the Sonoma-capable Xcodes built TVCore"
+          exit 1
 
   harness:
     name: Test ServerSyncStore against a fake server
