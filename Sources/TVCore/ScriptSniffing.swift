@@ -23,9 +23,11 @@ extension Subscription {
     /// Downloads each source `Site.needsSniffing` names and records what it turned out to be.
     /// One that fails to download or isn't recognized stays a JAR class, as TVBox reads it.
     func sniffingScripts(http: HTTPClient) async -> Subscription {
+        // Bind the copy before the closure: Swift 6.3 resolves a later local `sites` as the capture,
+        // which fails with "closure captures 'sites' before it is declared".
+        var sites = sites
         let pending = sites.indices.filter { sites[$0].needsSniffing }
         guard !pending.isEmpty else { return self }
-        var sites = sites
         let found = await withTaskGroup(of: (Int, SourceRuntime?).self) { group in
             for index in pending {
                 let site = sites[index], origin = origin
