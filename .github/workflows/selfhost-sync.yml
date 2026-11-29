@@ -72,9 +72,10 @@ jobs:
           key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
       - name: Toolchain
         run: |
-          # ColorfulX (and its DisplayLink dependency) declare swift-tools 6.2, so Xcode 26 is required;
-          # 26.2 is the build that accepts upstream's `sending`/type-checker behaviour.
-          for V in 26.2 26.2.0 26.3 26.1; do
+          # ColorfulX (and its DisplayLink dependency) declare swift-tools 6.2, so Xcode 26 is required.
+          # 26.3 carries the SDK the App layer expects (VTLowLatencyFrameInterpolationConfiguration's
+          # private dimension helper), now that the TVCore-side diagnostics are fixed in this branch.
+          for V in 26.3 26.3.0 26.2 26.1; do
             [ -d "/Applications/Xcode_$V.app" ] && sudo xcode-select -s "/Applications/Xcode_$V.app" && break
           done
           xcode-select -p
