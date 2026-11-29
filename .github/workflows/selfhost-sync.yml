@@ -54,6 +54,52 @@ jobs:
           echo "none of the Sonoma-capable Xcodes built TVCore"
           exit 1
 
+  unsigned-tvos-app:
+    name: Build the tvOS app (unsigned artifact)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cached frameworks
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/tvbox-ffmpeg
+            ~/Library/Caches/tvbox-libass
+          key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          brew install xcodegen || true
+      - name: JAVA_HOME
+        run: |
+          echo "JAVA_HOME=$(/usr/libexec/java_home -v 19 || /usr/libexec/java_home)" >> "$GITHUB_ENV"
+      - name: Build the app unsigned
+        env:
+          # Not the real token: this artifact only has to prove the tree builds and to be signed later
+          # by whoever installs it. The installed build must carry the real server settings.
+          SYNC_SERVER: ${{ vars.SYNC_SERVER || 'https://sync.invalid/yx-sync' }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN || 'unsigned-artifact-placeholder' }}
+        run: |
+          set -euo pipefail
+          Scripts/build-self.sh tvOS
+      - name: Package
+        run: |
+          set -euo pipefail
+          APP=$(find build/self-tvOS/Build/Products -maxdepth 2 -name '*.app' -print -quit)
+          echo "app=$APP" >> "$GITHUB_ENV"
+          mkdir -p payload/Payload && cp -R "$APP" payload/Payload/
+          (cd payload && zip -qry ../Yingxia-selfhost-tvOS-unsigned.ipa Payload)
+          ls -lh Yingxia-selfhost-tvOS-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yingxia-selfhost-tvOS-unsigned
+          path: Yingxia-selfhost-tvOS-unsigned.ipa
+          if-no-files-found: error
+
   harness:
     name: Test ServerSyncStore against a fake server
     runs-on: macos-15
