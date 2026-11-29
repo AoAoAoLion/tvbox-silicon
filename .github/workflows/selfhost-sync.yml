@@ -72,7 +72,12 @@ jobs:
           key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
       - name: Toolchain
         run: |
+          # ColorfulX 6.2.1 declares swift-tools 6.2, so the app needs Xcode 26, not 16.x.
+          NEWEST=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST"
+          xcode-select -p
           xcodebuild -version
+          swift --version
           brew install xcodegen uv || true
           uv --version || true
       - name: JAVA_HOME
