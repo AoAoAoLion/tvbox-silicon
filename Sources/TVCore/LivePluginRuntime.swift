@@ -434,9 +434,18 @@ final class LoadedLivePlugin: @unchecked Sendable {
         // Also `{platformId, authMode, request: {url, method, ...}}`.
         var options = outer
         if let inner = outer["request"]?.object { options.merge(inner) { _, new in new } }
-        guard let address = options["url"]?.string, let url = URL(string: address) ?? URL(string: address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""),
-              ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
-            throw LivePluginError(code: "INVALID_ARGS", message: "url \(options["url"]?.string ?? "-")")
+        // Split into steps: one condition with the `??` chain and an array literal exceeded the type
+        // checker's budget on Swift 6.2.
+        guard let address = options["url"]?.string else {
+            throw LivePluginError(code: "INVALID_ARGS", message: "url -")
+        }
+        let escaped = address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
+        guard let url = URL(string: address) ?? escaped.flatMap({ URL(string: $0) }) else {
+            throw LivePluginError(code: "INVALID_ARGS", message: "url \(address)")
+        }
+        let scheme = url.scheme?.lowercased() ?? ""
+        guard scheme == "http" || scheme == "https" else {
+            throw LivePluginError(code: "INVALID_ARGS", message: "url \(address)")
         }
         var request = URLRequest(url: url)
         request.httpMethod = (options["method"]?.string ?? "GET").uppercased()
