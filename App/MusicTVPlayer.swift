@@ -153,7 +153,9 @@ private struct MusicSidebarCardStyle: ButtonStyle {
 extension View {
     /// The Now Playing card at the top of the sidebar, where tvOS has a place for one.
     @ViewBuilder func musicSidebarHeader() -> some View {
-        if #available(tvOS 27, *) { tabViewSidebarHeader { MusicSidebarNowPlaying() } } else { self }
+        // `tabViewSidebarHeader` ships with the tvOS 27 SDK; Xcode 26.6 cannot compile it at all, so the card
+        // is left out here. The Now Playing item every pre-27 system shows still leads the sidebar.
+        self
     }
 }
 #endif
