@@ -72,8 +72,9 @@ jobs:
           key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
       - name: Toolchain
         run: |
-          # Xcode 16.4 (Swift 6.1) plus ColorfulX pinned to 6.1.1 is the combination the tree compiles on.
-          for V in 16.4 16.3 26.1; do
+          # ColorfulX (and its DisplayLink dependency) declare swift-tools 6.2, so Xcode 26 is required;
+          # 26.2 is the build that accepts upstream's `sending`/type-checker behaviour.
+          for V in 26.2 26.2.0 26.3 26.1; do
             [ -d "/Applications/Xcode_$V.app" ] && sudo xcode-select -s "/Applications/Xcode_$V.app" && break
           done
           xcode-select -p

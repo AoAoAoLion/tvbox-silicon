@@ -50,10 +50,9 @@ packages:
   # The Mac detail page's aurora backdrop (App/DetailAurora.swift).
   ColorfulX:
     url: https://github.com/Lakr233/ColorfulX
-    # 6.2.1 declares swift-tools 6.2, which forces Xcode 26 — and that toolchain's Swift rejects
-    # upstream diagnostics (SubtitleSearch's sending, BilibiliCast's type-check budget). 6.1.1 is the
-    # last release on swift-tools 6.0, so the whole tree builds on Xcode 16.4.
-    exactVersion: 6.1.1
+    # 6.1.1 is no help: its DisplayLink dependency also declares swift-tools 6.2, so Xcode 26 is required
+    # either way. Build with 26.2, the 26 line that does not reject upstream's constructs.
+    exactVersion: 6.2.1
 targetTemplates:
   SharedApp:
     type: application
