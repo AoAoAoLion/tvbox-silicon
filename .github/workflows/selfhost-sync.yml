@@ -56,7 +56,9 @@ jobs:
 
   unsigned-tvos-app:
     name: Build the tvOS app (unsigned artifact)
-    runs-on: macos-15
+    # macOS 26 image: the App layer calls tvOS 27 SDK APIs (VTLowLatencyFrameInterpolation's size query),
+    # so it needs the Xcode 27 line, not 26.x.
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -72,12 +74,10 @@ jobs:
           key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
       - name: Toolchain
         run: |
-          # ColorfulX (and its DisplayLink dependency) declare swift-tools 6.2, so Xcode 26 is required.
-          # 26.3 carries the SDK the App layer expects (VTLowLatencyFrameInterpolationConfiguration's
-          # private dimension helper), now that the TVCore-side diagnostics are fixed in this branch.
-          for V in 26.3 26.3.0 26.2 26.1; do
-            [ -d "/Applications/Xcode_$V.app" ] && sudo xcode-select -s "/Applications/Xcode_$V.app" && break
-          done
+          # Prefer the newest Xcode on the image (27.x on macos-26); fall back to whatever is default.
+          NEWEST=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST"
+
           xcode-select -p
           xcodebuild -version
           swift --version
