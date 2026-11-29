@@ -92,8 +92,23 @@ jobs:
           SYNC_SERVER: ${{ vars.SYNC_SERVER || 'https://sync.invalid/yx-sync' }}
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN || 'unsigned-artifact-placeholder' }}
         run: |
-          set -euo pipefail
-          Scripts/build-self.sh tvOS
+          set -uo pipefail
+          # Try the Xcode 26 line oldest-first: the tree has diagnostics that newer Swift rejects.
+          for V in 26.0 26.1 26.2 26.3; do
+            APP="/Applications/Xcode_$V.app"
+            [ -d "$APP" ] || continue
+            echo "=== $APP"
+            sudo xcode-select -s "$APP"
+            if Scripts/build-self.sh tvOS > /tmp/app-build.log 2>&1; then
+              echo "PASS with Xcode $V"
+              tail -5 /tmp/app-build.log
+              exit 0
+            fi
+            echo "FAILED with Xcode $V ($(grep -c 'error:' /tmp/app-build.log) errors)"
+            grep 'error:' /tmp/app-build.log | sed -E 's/^[^ ]* //' | sort -u | head -6
+          done
+          echo "no Xcode 26 built the app"
+          exit 1
       - name: Package
         run: |
           set -euo pipefail
