@@ -73,7 +73,8 @@ jobs:
       - name: Toolchain
         run: |
           xcodebuild -version
-          brew install xcodegen || true
+          brew install xcodegen uv || true
+          uv --version || true
       - name: JAVA_HOME
         run: |
           echo "JAVA_HOME=$(/usr/libexec/java_home -v 19 || /usr/libexec/java_home)" >> "$GITHUB_ENV"
