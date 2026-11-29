@@ -72,9 +72,11 @@ jobs:
           key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
       - name: Toolchain
         run: |
-          # ColorfulX 6.2.1 declares swift-tools 6.2, so the app needs Xcode 26, not 16.x.
-          NEWEST=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST"
+          # Upstream is developed against Xcode 26.1/26.2; 26.3's Swift adds diagnostics the tree trips on,
+          # and ColorfulX 6.2.1 needs swift-tools 6.2, so 16.x is out too.
+          for V in 26.1 26.2 26.3 26.0; do
+            [ -d "/Applications/Xcode_$V.app" ] && sudo xcode-select -s "/Applications/Xcode_$V.app" && break
+          done
           xcode-select -p
           xcodebuild -version
           swift --version
