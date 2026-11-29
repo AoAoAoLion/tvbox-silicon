@@ -76,6 +76,20 @@ is the quickest way to point a Mac build at a test server.
 The build needs **no iCloud entitlement**, so a free Apple account signs it. Signature life is unchanged:
 7 days free, up to a year with a paid Apple Developer Program membership.
 
+## Toolchain (measured, 2026-11-29)
+
+The tree needs a current SDK, not just any Swift 6 compiler:
+
+| Xcode | Swift | Result |
+| --- | --- | --- |
+| 16.4 on macOS 15 | 6.1.2 | builds TVCore, tests pass |
+| 16.2 (Sonoma's maximum) | 6.0.3 | ~1,200 errors in upstream files |
+| 16.0 | 6.0 | same |
+
+The failures are in upstream code (`BilibiliCast.swift`, `Agent/AgentCore.swift`, the WebKit delegate
+signatures and `@Observable` macro expansion), not in the sync change. So: **macOS 15.3 or later plus
+Xcode 16.4 or later**. Sonoma caps at Xcode 16.2 and therefore cannot build this project at all.
+
 ## Check that it works
 
 On the server, list what the devices have stored:

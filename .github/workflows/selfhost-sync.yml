@@ -11,6 +11,8 @@ on:
 jobs:
   xcode-matrix:
     name: Which Xcode can build this tree
+    # Informational: it reports which toolchains fail, so a failure here must not mark the branch red.
+    continue-on-error: true
     runs-on: macos-15
     timeout-minutes: 60
     steps:
