@@ -9,6 +9,40 @@ on:
     branches: [selfhost-sync]
 
 jobs:
+  xcode-matrix:
+    name: Which Xcode can build this tree
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installed Xcodes
+        run: ls /Applications | grep -i '^Xcode' || true
+      - name: Cached frameworks
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/tvbox-ffmpeg
+            ~/Library/Caches/tvbox-libass
+          key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
+      - name: Frameworks
+        run: |
+          ./Scripts/build-apple-ffmpeg.sh
+          ./Scripts/build-apple-libass.sh
+      # The oldest Xcode the upstream project supports matters for owners on Sonoma (max 16.2).
+      - name: Build TVCore with the oldest installed Xcode 16
+        run: |
+          set -euo pipefail
+          OLD=$(ls -d /Applications/Xcode_16.0*.app /Applications/Xcode_16.1*.app /Applications/Xcode_16.2*.app 2>/dev/null | sort -V | head -1)
+          if [ -z "$OLD" ]; then echo "no Xcode 16.0-16.2 on this image"; ls /Applications; exit 0; fi
+          echo "using $OLD"
+          sudo xcode-select -s "$OLD"
+          xcodebuild -version
+          swift --version
+          swift build --target TVCore 2>&1 | tail -40
+
   harness:
     name: Test ServerSyncStore against a fake server
     runs-on: macos-15
