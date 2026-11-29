@@ -57,9 +57,9 @@ jobs:
   unsigned-tvos-app:
     name: Build the tvOS app (unsigned artifact)
     # macOS 26 image: the App layer calls tvOS 27 SDK APIs (VTLowLatencyFrameInterpolation's size query),
-    # so it needs the Xcode 27 line, not 26.x.
+    # so it needs the Xcode 27 line, not 26.x. Building the on-device JVM takes a while.
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -81,7 +81,7 @@ jobs:
           xcode-select -p
           xcodebuild -version
           swift --version
-          brew install xcodegen uv || true
+          brew install xcodegen uv autoconf automake libtool || true
           uv --version || true
       - name: JAVA_HOME
         run: |

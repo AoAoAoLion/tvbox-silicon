@@ -29,11 +29,14 @@ xcodebuild -version | head -1
 if [ -z "${JAVA_HOME:-}" ]; then
   if /usr/libexec/java_home -v 19 >/dev/null 2>&1; then
     JAVA_HOME=$(/usr/libexec/java_home -v 19)
-    export JAVA_HOME
-    echo "using JAVA_HOME=$JAVA_HOME"
   else
-    die "JDK 19 not found (brew install openjdk@19). The Java host runtime needs 19."
+    # A newer JDK builds the Java host fine (the host targets an older release), so fall back rather than stop.
+    JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null || true)
+    [ -n "$JAVA_HOME" ] && warn "JDK 19 not found; using $JAVA_HOME"
   fi
+  [ -n "${JAVA_HOME:-}" ] || die "no JDK found (brew install openjdk@19)"
+  export JAVA_HOME
+  echo "using JAVA_HOME=$JAVA_HOME"
 fi
 java -version 2>&1 | head -1
 
@@ -60,6 +63,24 @@ step "FFmpeg"
 Scripts/build-apple-ffmpeg.sh
 step "libass"
 Scripts/build-apple-libass.sh
+
+# --- on-device Java runtime (iOS/tvOS only) -----------------------------------------------------
+# The app force-loads libTVAppleRuntime.a and includes <jni.h>; both come from this cross-compiled
+# OpenJDK. It is a long build (OpenJDK mobile), so skip it with SKIP_APPLE_RUNTIME=1 when it is cached.
+case "$DEST" in
+  tvOS|iOS)
+    if [ "${SKIP_APPLE_RUNTIME:-0}" = "1" ] && [ -f "build/AppleRuntime/appletvos/lib/libTVAppleRuntime.a" ]; then
+      step "on-device Java runtime (cached)"
+    else
+      case "$DEST" in
+        tvOS) RUNTIME_TARGET=tvos ;;
+        iOS)  RUNTIME_TARGET=ios ;;
+      esac
+      step "on-device Java runtime ($RUNTIME_TARGET)"
+      Scripts/package-apple-runtime.sh "$RUNTIME_TARGET"
+    fi
+    ;;
+esac
 
 # --- project + build --------------------------------------------------------------------------
 step "Xcode project"
