@@ -30,6 +30,24 @@ The two build settings carry the server into the app (`project.yml` → Info.pli
 `YingxiaSyncServer`, `YingxiaSyncToken`). Empty settings mean iCloud, exactly as upstream, so a build
 made without them behaves like an ordinary Yingxia build.
 
+The shortest path is one command, which checks the toolchain first (Xcode, XcodeGen, Maven, JDK 19, disk
+space), builds the runtimes and frameworks, then compiles unsigned with the server baked in:
+
+```sh
+git clone https://github.com/AoAoAoLion/tvbox-silicon.git && cd tvbox-silicon
+git checkout selfhost-sync
+
+SYNC_SERVER=https://mydom547.mooo.com/yx-sync \
+SYNC_TOKEN=<token from the password manager> \
+Scripts/build-self.sh tvOS        # or iOS, or macOS
+```
+
+It ends by naming the built `.app`. Then open `TVBox.xcodeproj`, add `SYNC_SERVER` / `SYNC_TOKEN` as
+User-Defined settings, pick your team and Run to the device — the unsigned build exists to prove the
+tree compiles before signing.
+
+By hand instead:
+
 ```sh
 git clone https://github.com/AoAoAoLion/tvbox-silicon.git
 cd tvbox-silicon
