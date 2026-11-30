@@ -117,6 +117,63 @@ jobs:
           path: Yingxia-selfhost-tvOS-unsigned.ipa
           if-no-files-found: error
 
+  unsigned-ios-app:
+    name: Build the iOS app (unsigned artifact)
+    # Same toolchain as the tvOS job; this is the build SideStore signs and installs on the iPhone.
+    runs-on: macos-26
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cached frameworks
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/tvbox-ffmpeg
+            ~/Library/Caches/tvbox-libass
+          key: frameworks-${{ hashFiles('Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh') }}
+      - name: Cached on-device Java runtime
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            build/apple-runtime
+            build/AppleRuntime
+          key: apple-jvm-${{ hashFiles('Scripts/build-apple-jvm.sh', 'Scripts/package-apple-runtime.sh') }}
+      - name: Toolchain
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST"
+
+          xcode-select -p
+          xcodebuild -version
+          brew install xcodegen uv autoconf automake libtool || true
+      - name: JAVA_HOME
+        run: |
+          echo "JAVA_HOME=$(/usr/libexec/java_home -v 19 || /usr/libexec/java_home)" >> "$GITHUB_ENV"
+      - name: Build the app unsigned
+        env:
+          SYNC_SERVER: ${{ vars.SYNC_SERVER || 'https://sync.invalid/yx-sync' }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN || 'unsigned-artifact-placeholder' }}
+        run: |
+          set -euo pipefail
+          Scripts/build-self.sh iOS
+      - name: Package
+        run: |
+          set -euo pipefail
+          APP=$(find build/self-iOS/Build/Products -maxdepth 2 -name '*.app' -print -quit)
+          echo "app=$APP" >> "$GITHUB_ENV"
+          mkdir -p payload-ios/Payload && cp -R "$APP" payload-ios/Payload/
+          (cd payload-ios && zip -qry ../Yingxia-selfhost-iOS-unsigned.ipa Payload)
+          ls -lh Yingxia-selfhost-iOS-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yingxia-selfhost-iOS-unsigned
+          path: Yingxia-selfhost-iOS-unsigned.ipa
+          if-no-files-found: error
+
   harness:
     name: Test ServerSyncStore against a fake server
     runs-on: macos-15
